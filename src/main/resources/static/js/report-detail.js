@@ -2,6 +2,7 @@ const reportId = new URLSearchParams(window.location.search).get("id");
 const message = document.getElementById("message");
 const reportDetails = document.getElementById("report");
 const upvoteForm = document.getElementById("upvote-form");
+const upvoteButton = upvoteForm.querySelector('button[type="submit"]');
 const upvoteMessage = document.getElementById("upvote-message");
 
 function showReport(report) {
@@ -39,11 +40,13 @@ async function loadReport() {
 
 upvoteForm.addEventListener("submit", async event => {
     event.preventDefault();
+    upvoteButton.disabled = true;
     upvoteMessage.className = "message";
     upvoteMessage.textContent = "Sending...";
 
     try {
-        const report = await upvoteReport(reportId, document.getElementById("voterEmail").value);
+        const voterEmail = document.getElementById("voterEmail").value.trim();
+        const report = await upvoteReport(reportId, voterEmail);
         showReport(report);
         upvoteForm.reset();
         upvoteMessage.className = "message message-success";
@@ -51,6 +54,8 @@ upvoteForm.addEventListener("submit", async event => {
     } catch (error) {
         upvoteMessage.className = "message message-error";
         upvoteMessage.textContent = error.message;
+    } finally {
+        upvoteButton.disabled = false;
     }
 });
 

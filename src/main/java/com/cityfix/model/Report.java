@@ -1,5 +1,6 @@
 package com.cityfix.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -36,6 +37,7 @@ public class Report {
 
     private String reporterName;
 
+    @JsonIgnore
     private String reporterEmail;
 
     private int upvoteCount;

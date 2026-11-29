@@ -2,9 +2,18 @@ const API_URL = "/api/reports";
 
 async function request(url, options) {
     const response = await fetch(url, options);
-    const data = await response.json();
+    const text = await response.text();
+    let data = null;
+    if (text) {
+        try {
+            data = JSON.parse(text);
+        } catch {
+            data = null;
+        }
+    }
     if (!response.ok) {
-        throw new Error(data.message || "Something went wrong");
+        const errorMessage = (data && data.message) || response.statusText || "Something went wrong";
+        throw new Error(errorMessage);
     }
     return data;
 }
@@ -19,7 +28,8 @@ function jsonOptions(method, body) {
 
 function getReports(filters) {
     const params = new URLSearchParams();
-    for (const [name, value] of Object.entries(filters || {})) {
+    for (const [name, rawValue] of Object.entries(filters || {})) {
+        const value = typeof rawValue === "string" ? rawValue.trim() : rawValue;
         if (value) {
             params.append(name, value);
         }
@@ -48,12 +58,18 @@ function getStats() {
 }
 
 function formatLabel(value) {
-    const text = value.replace("_", " ").toLowerCase();
+    if (!value) {
+        return "";
+    }
+    const text = value.replace(/_/g, " ").toLowerCase();
     return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 function badgeClass(status) {
-    return "badge badge-" + status.toLowerCase().replace("_", "-");
+    if (!status) {
+        return "badge";
+    }
+    return "badge badge-" + status.toLowerCase().replace(/_/g, "-");
 }
 
 function formatVotes(count) {

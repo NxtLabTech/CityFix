@@ -11,6 +11,7 @@ import com.cityfix.repository.ReportRepository;
 import com.cityfix.repository.UpvoteRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -43,7 +45,7 @@ public class ReportService {
         report.setArea(request.area());
         report.setAddress(request.address());
         report.setReporterName(request.reporterName());
-        report.setReporterEmail(request.reporterEmail());
+        report.setReporterEmail(normalizeEmail(request.reporterEmail()));
         report.setStatus(ReportStatus.REPORTED);
         report.setUpvoteCount(0);
         report.setCreatedAt(now);
@@ -59,8 +61,10 @@ public class ReportService {
     }
 
     public List<Report> findReports(String area, ReportStatus status, Category category, String sort) {
+        String normalizedArea = area == null ? null : area.trim();
         return reportRepository.findAll(createSort(sort)).stream()
-                .filter(report -> area == null || report.getArea().equalsIgnoreCase(area))
+                .filter(report -> normalizedArea == null || normalizedArea.isEmpty()
+                        || normalizedArea.equalsIgnoreCase(report.getArea()))
                 .filter(report -> status == null || report.getStatus() == status)
                 .filter(report -> category == null || report.getCategory() == category)
                 .toList();
@@ -73,7 +77,11 @@ public class ReportService {
         report.setStatus(newStatus);
         report.setUpdatedAt(now);
         if (newStatus == ReportStatus.FIXED) {
-            report.setFixedAt(now);
+            if (report.getFixedAt() == null) {
+                report.setFixedAt(now);
+            }
+        } else {
+            report.setFixedAt(null);
         }
 
         Report savedReport = reportRepository.save(report);
@@ -83,16 +91,21 @@ public class ReportService {
 
     @Transactional
     public Report upvoteReport(Long id, String voterEmail) {
+        String normalizedEmail = normalizeEmail(voterEmail);
         Report report = findReportById(id);
-        if (upvoteRepository.existsByReportIdAndVoterEmail(id, voterEmail)) {
-            throw new DuplicateUpvoteException(voterEmail);
+        if (upvoteRepository.existsByReportIdAndVoterEmailIgnoreCase(id, normalizedEmail)) {
+            throw new DuplicateUpvoteException(normalizedEmail);
         }
 
         Upvote upvote = new Upvote();
         upvote.setReport(report);
-        upvote.setVoterEmail(voterEmail);
+        upvote.setVoterEmail(normalizedEmail);
         upvote.setCreatedAt(LocalDateTime.now());
-        upvoteRepository.save(upvote);
+        try {
+            upvoteRepository.saveAndFlush(upvote);
+        } catch (DataIntegrityViolationException exception) {
+            throw new DuplicateUpvoteException(normalizedEmail);
+        }
 
         report.setUpvoteCount(report.getUpvoteCount() + 1);
         return reportRepository.save(report);
@@ -114,9 +127,13 @@ public class ReportService {
 
     private Sort createSort(String sort) {
         Sort newestFirst = Sort.by(Sort.Direction.DESC, "createdAt");
-        if ("votes".equals(sort)) {
+        if ("votes".equalsIgnoreCase(sort)) {
             return Sort.by(Sort.Direction.DESC, "upvoteCount").and(newestFirst);
         }
         return newestFirst;
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? null : email.trim().toLowerCase(Locale.ROOT);
     }
 }

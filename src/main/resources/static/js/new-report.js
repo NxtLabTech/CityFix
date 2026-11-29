@@ -1,13 +1,19 @@
 const reportForm = document.getElementById("report-form");
+const submitButton = reportForm.querySelector('button[type="submit"]');
 const message = document.getElementById("message");
 
 reportForm.addEventListener("submit", async event => {
     event.preventDefault();
+    submitButton.disabled = true;
     message.className = "message";
     message.textContent = "Sending...";
 
-    const report = Object.fromEntries(new FormData(reportForm));
+    const report = {};
+    for (const [key, value] of new FormData(reportForm)) {
+        report[key] = typeof value === "string" ? value.trim() : value;
+    }
     report.category = report.category || null;
+    report.address = report.address || null;
 
     try {
         const createdReport = await createReport(report);
@@ -15,5 +21,6 @@ reportForm.addEventListener("submit", async event => {
     } catch (error) {
         message.className = "message message-error";
         message.textContent = error.message;
+        submitButton.disabled = false;
     }
 });
