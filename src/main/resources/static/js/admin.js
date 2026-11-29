@@ -48,6 +48,7 @@ function createReportRow(report) {
 
 async function changeStatus(report, select, badge) {
     const newStatus = select.value;
+    select.disabled = true;
     message.className = "message";
     message.textContent = "Saving...";
 
@@ -62,15 +63,18 @@ async function changeStatus(report, select, badge) {
         message.className = "message message-error";
         message.textContent = "Could not change the status: " + error.message;
         select.value = report.status;
+    } finally {
+        select.disabled = false;
     }
 }
 
 async function loadReports() {
+    message.className = "message";
     message.textContent = "Loading reports...";
     try {
         const reports = await getReports({});
         reportList.replaceChildren(...reports.map(createReportRow));
-        message.textContent = "";
+        message.textContent = reports.length === 0 ? "No reports found." : "";
     } catch (error) {
         message.className = "message message-error";
         message.textContent = "Could not load reports: " + error.message;

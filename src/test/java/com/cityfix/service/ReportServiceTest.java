@@ -12,9 +12,14 @@ import com.cityfix.repository.UpvoteRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Sort;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,6 +61,20 @@ class ReportServiceTest {
     }
 
     @Test
+    void createReportNormalizesEmailAndBlankAddress() {
+        CreateReportRequest request = new CreateReportRequest("  Pothole  ", "  Deep hole  ",
+                Category.POTHOLE, "  Downtown  ", "   ", "  Ana  ", "  Ana@Example.COM  ");
+        when(reportRepository.save(any(Report.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Report report = reportService.createReport(request);
+
+        assertThat(report.getTitle()).isEqualTo("Pothole");
+        assertThat(report.getArea()).isEqualTo("Downtown");
+        assertThat(report.getAddress()).isNull();
+        assertThat(report.getReporterEmail()).isEqualTo("ana@example.com");
+    }
+
+    @Test
     void findReportByIdThrowsWhenReportDoesNotExist() {
         when(reportRepository.findById(99L)).thenReturn(Optional.empty());
 
@@ -70,13 +89,15 @@ class ReportServiceTest {
         report.setId(1L);
         report.setUpvoteCount(2);
         when(reportRepository.findById(1L)).thenReturn(Optional.of(report));
-        when(upvoteRepository.existsByReportIdAndVoterEmail(1L, "ben@example.com")).thenReturn(false);
+        when(upvoteRepository.existsByReportIdAndVoterEmailIgnoreCase(1L, "ben@example.com")).thenReturn(false);
         when(reportRepository.save(report)).thenReturn(report);
 
-        Report result = reportService.upvoteReport(1L, "ben@example.com");
+        Report result = reportService.upvoteReport(1L, "  Ben@Example.com  ");
 
         assertThat(result.getUpvoteCount()).isEqualTo(3);
-        verify(upvoteRepository).save(any(Upvote.class));
+        ArgumentCaptor<Upvote> upvoteCaptor = ArgumentCaptor.forClass(Upvote.class);
+        verify(upvoteRepository).saveAndFlush(upvoteCaptor.capture());
+        assertThat(upvoteCaptor.getValue().getVoterEmail()).isEqualTo("ben@example.com");
     }
 
     @Test
@@ -85,12 +106,56 @@ class ReportServiceTest {
         report.setId(1L);
         report.setUpvoteCount(2);
         when(reportRepository.findById(1L)).thenReturn(Optional.of(report));
-        when(upvoteRepository.existsByReportIdAndVoterEmail(1L, "ben@example.com")).thenReturn(true);
+        when(upvoteRepository.existsByReportIdAndVoterEmailIgnoreCase(1L, "ben@example.com")).thenReturn(true);
+
+        assertThatThrownBy(() -> reportService.upvoteReport(1L, "Ben@Example.com"))
+                .isInstanceOf(DuplicateUpvoteException.class);
+
+        assertThat(report.getUpvoteCount()).isEqualTo(2);
+        verify(upvoteRepository, never()).saveAndFlush(any(Upvote.class));
+    }
+
+    @Test
+    void upvoteReportThrowsDuplicateOnConcurrentConstraintViolation() {
+        Report report = new Report();
+        report.setId(1L);
+        report.setUpvoteCount(2);
+        when(reportRepository.findById(1L)).thenReturn(Optional.of(report));
+        when(upvoteRepository.existsByReportIdAndVoterEmailIgnoreCase(1L, "ben@example.com")).thenReturn(false);
+        when(upvoteRepository.saveAndFlush(any(Upvote.class))).thenThrow(new DataIntegrityViolationException("unique"));
 
         assertThatThrownBy(() -> reportService.upvoteReport(1L, "ben@example.com"))
                 .isInstanceOf(DuplicateUpvoteException.class);
 
         assertThat(report.getUpvoteCount()).isEqualTo(2);
-        verify(upvoteRepository, never()).save(any(Upvote.class));
+    }
+
+    @Test
+    void updateStatusSetsFixedAtAndClearsWhenReopened() {
+        Report report = new Report();
+        report.setId(1L);
+        report.setStatus(ReportStatus.REPORTED);
+        when(reportRepository.findById(1L)).thenReturn(Optional.of(report));
+        when(reportRepository.save(report)).thenReturn(report);
+
+        reportService.updateStatus(1L, ReportStatus.FIXED);
+        LocalDateTime fixedAt = report.getFixedAt();
+        assertThat(fixedAt).isNotNull();
+
+        reportService.updateStatus(1L, ReportStatus.IN_PROGRESS);
+        assertThat(report.getStatus()).isEqualTo(ReportStatus.IN_PROGRESS);
+        assertThat(report.getFixedAt()).isNull();
+    }
+
+    @Test
+    void findReportsIgnoresBlankAreaAndMatchesTrimmedArea() {
+        Report downtown = new Report();
+        downtown.setArea("Downtown");
+        Report riverside = new Report();
+        riverside.setArea("Riverside");
+        when(reportRepository.findAll(any(Sort.class))).thenReturn(List.of(downtown, riverside));
+
+        assertThat(reportService.findReports("   ", null, null, "newest")).hasSize(2);
+        assertThat(reportService.findReports("  downtown ", null, null, "votes")).containsExactly(downtown);
     }
 }

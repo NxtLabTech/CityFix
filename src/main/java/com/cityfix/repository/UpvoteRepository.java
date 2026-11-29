@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface UpvoteRepository extends JpaRepository<Upvote, Long> {
 
-    boolean existsByReportIdAndVoterEmail(Long reportId, String voterEmail);
+    boolean existsByReportIdAndVoterEmailIgnoreCase(Long reportId, String voterEmail);
 }

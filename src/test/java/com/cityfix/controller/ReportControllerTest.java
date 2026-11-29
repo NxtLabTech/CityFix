@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,6 +37,7 @@ class ReportControllerTest {
         report.setTitle("Pothole");
         report.setCategory(Category.POTHOLE);
         report.setStatus(ReportStatus.REPORTED);
+        report.setReporterEmail("ana@example.com");
         when(reportService.createReport(any(CreateReportRequest.class))).thenReturn(report);
 
         String json = """
@@ -53,7 +55,8 @@ class ReportControllerTest {
         mockMvc.perform(post("/api/reports").contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.status").value("REPORTED"));
+                .andExpect(jsonPath("$.status").value("REPORTED"))
+                .andExpect(jsonPath("$.reporterEmail").doesNotExist());
     }
 
     @Test
@@ -81,5 +84,56 @@ class ReportControllerTest {
         mockMvc.perform(post("/api/reports").contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void createReportWithTooLongTitleReturns400() throws Exception {
+        String longTitle = "a".repeat(256);
+        String json = """
+                {
+                  "title": "%s",
+                  "description": "Deep hole in the road",
+                  "category": "POTHOLE",
+                  "area": "Downtown",
+                  "reporterName": "Ana",
+                  "reporterEmail": "ana@example.com"
+                }
+                """.formatted(longTitle);
+
+        mockMvc.perform(post("/api/reports").contentType(MediaType.APPLICATION_JSON).content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+    }
+
+    @Test
+    void updateStatusWithInvalidEnumReturns400ErrorResponse() throws Exception {
+        mockMvc.perform(patch("/api/reports/1/status")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"INVALID\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid request body"));
+    }
+
+    @Test
+    void getReportWithNonNumericIdReturns400ErrorResponse() throws Exception {
+        mockMvc.perform(get("/api/reports/abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Invalid value for parameter 'id'"));
+    }
+
+    @Test
+    void upvoteReportTrimsEmailBeforeValidation() throws Exception {
+        Report report = new Report();
+        report.setId(1L);
+        report.setUpvoteCount(1);
+        when(reportService.upvoteReport(1L, "ben@example.com")).thenReturn(report);
+
+        mockMvc.perform(post("/api/reports/1/upvotes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"voterEmail\":\"  ben@example.com  \"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.upvoteCount").value(1));
     }
 }
