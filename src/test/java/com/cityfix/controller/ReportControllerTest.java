@@ -36,6 +36,8 @@ class ReportControllerTest {
         report.setTitle("Pothole");
         report.setCategory(Category.POTHOLE);
         report.setStatus(ReportStatus.REPORTED);
+        report.setReporterName("Ana");
+        report.setReporterEmail("ana@example.com");
         when(reportService.createReport(any(CreateReportRequest.class))).thenReturn(report);
 
         String json = """
@@ -53,7 +55,24 @@ class ReportControllerTest {
         mockMvc.perform(post("/api/reports").contentType(MediaType.APPLICATION_JSON).content(json))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1))
-                .andExpect(jsonPath("$.status").value("REPORTED"));
+                .andExpect(jsonPath("$.status").value("REPORTED"))
+                .andExpect(jsonPath("$.reporterName").value("Ana"))
+                .andExpect(jsonPath("$.reporterEmail").doesNotExist());
+    }
+
+    @Test
+    void getReportDoesNotExposeReporterEmail() throws Exception {
+        Report report = new Report();
+        report.setId(1L);
+        report.setTitle("Pothole");
+        report.setReporterName("Ana");
+        report.setReporterEmail("ana@example.com");
+        when(reportService.findReportById(1L)).thenReturn(report);
+
+        mockMvc.perform(get("/api/reports/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reporterName").value("Ana"))
+                .andExpect(jsonPath("$.reporterEmail").doesNotExist());
     }
 
     @Test

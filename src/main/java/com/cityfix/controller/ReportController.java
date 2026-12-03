@@ -1,10 +1,10 @@
 package com.cityfix.controller;
 
 import com.cityfix.dto.CreateReportRequest;
+import com.cityfix.dto.ReportResponse;
 import com.cityfix.dto.UpdateStatusRequest;
 import com.cityfix.dto.UpvoteRequest;
 import com.cityfix.model.Category;
-import com.cityfix.model.Report;
 import com.cityfix.model.ReportStatus;
 import com.cityfix.service.ReportService;
 import jakarta.validation.Valid;
@@ -34,16 +34,18 @@ public class ReportController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Report createReport(@Valid @RequestBody CreateReportRequest request) {
-        return reportService.createReport(request);
+    public ReportResponse createReport(@Valid @RequestBody CreateReportRequest request) {
+        return ReportResponse.from(reportService.createReport(request));
     }
 
     @GetMapping
-    public List<Report> listReports(@RequestParam(required = false) String area,
-                                    @RequestParam(required = false) ReportStatus status,
-                                    @RequestParam(required = false) Category category,
-                                    @RequestParam(defaultValue = "newest") String sort) {
-        return reportService.findReports(area, status, category, sort);
+    public List<ReportResponse> listReports(@RequestParam(required = false) String area,
+                                            @RequestParam(required = false) ReportStatus status,
+                                            @RequestParam(required = false) Category category,
+                                            @RequestParam(defaultValue = "newest") String sort) {
+        return reportService.findReports(area, status, category, sort).stream()
+                .map(ReportResponse::from)
+                .toList();
     }
 
     @GetMapping("/stats")
@@ -52,18 +54,18 @@ public class ReportController {
     }
 
     @GetMapping("/{id}")
-    public Report getReport(@PathVariable Long id) {
-        return reportService.findReportById(id);
+    public ReportResponse getReport(@PathVariable Long id) {
+        return ReportResponse.from(reportService.findReportById(id));
     }
 
     @PatchMapping("/{id}/status")
-    public Report updateStatus(@PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request) {
-        return reportService.updateStatus(id, request.status());
+    public ReportResponse updateStatus(@PathVariable Long id, @Valid @RequestBody UpdateStatusRequest request) {
+        return ReportResponse.from(reportService.updateStatus(id, request.status()));
     }
 
     @PostMapping("/{id}/upvotes")
     @ResponseStatus(HttpStatus.CREATED)
-    public Report upvoteReport(@PathVariable Long id, @Valid @RequestBody UpvoteRequest request) {
-        return reportService.upvoteReport(id, request.voterEmail());
+    public ReportResponse upvoteReport(@PathVariable Long id, @Valid @RequestBody UpvoteRequest request) {
+        return ReportResponse.from(reportService.upvoteReport(id, request.voterEmail()));
     }
 }
