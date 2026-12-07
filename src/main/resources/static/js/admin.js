@@ -19,9 +19,12 @@ function createStatusSelect(report, badge) {
     return select;
 }
 
-function createCell(content) {
+function createCell(content, label) {
     const cell = document.createElement("td");
-    cell.append(content);
+    const labelElement = document.createElement("span");
+    labelElement.className = "mobile-cell-label";
+    labelElement.textContent = label;
+    cell.append(labelElement, content);
     return cell;
 }
 
@@ -36,12 +39,12 @@ function createReportRow(report) {
 
     const row = document.createElement("tr");
     row.append(
-        createCell(link),
-        createCell(report.area),
-        createCell(formatLabel(report.category)),
-        createCell(badge),
-        createCell(formatVotes(report.upvoteCount)),
-        createCell(createStatusSelect(report, badge))
+        createCell(link, "Title"),
+        createCell(report.area, "Area"),
+        createCell(formatLabel(report.category), "Category"),
+        createCell(badge, "Status"),
+        createCell(formatVotes(report.upvoteCount), "Votes"),
+        createCell(createStatusSelect(report, badge), "Change status")
     );
     return row;
 }
