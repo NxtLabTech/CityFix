@@ -341,6 +341,16 @@ button:hover {
     border-color: var(--primary-dark);
 }
 
+button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.load-more-wrap {
+    margin-top: var(--space-4);
+    text-align: center;
+}
+
 .filter-bar {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

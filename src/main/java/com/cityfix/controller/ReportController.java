@@ -1,6 +1,7 @@
 package com.cityfix.controller;
 
 import com.cityfix.dto.CreateReportRequest;
+import com.cityfix.dto.PageResponse;
 import com.cityfix.dto.UpdateStatusRequest;
 import com.cityfix.dto.UpvoteRequest;
 import com.cityfix.model.Category;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -39,11 +39,13 @@ public class ReportController {
     }
 
     @GetMapping
-    public List<Report> listReports(@RequestParam(required = false) String area,
-                                    @RequestParam(required = false) ReportStatus status,
-                                    @RequestParam(required = false) Category category,
-                                    @RequestParam(defaultValue = "newest") String sort) {
-        return reportService.findReports(area, status, category, sort);
+    public PageResponse<Report> listReports(@RequestParam(required = false) String area,
+                                            @RequestParam(required = false) ReportStatus status,
+                                            @RequestParam(required = false) Category category,
+                                            @RequestParam(defaultValue = "newest") String sort,
+                                            @RequestParam(defaultValue = "" + ReportService.DEFAULT_PAGE) int page,
+                                            @RequestParam(defaultValue = "" + ReportService.DEFAULT_PAGE_SIZE) int size) {
+        return PageResponse.from(reportService.findReports(area, status, category, sort, page, size));
     }
 
     @GetMapping("/stats")
