@@ -11,17 +11,24 @@ import com.cityfix.repository.ReportRepository;
 import com.cityfix.repository.UpvoteRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
-import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class ReportService {
+
+    public static final int DEFAULT_PAGE = 0;
+    public static final int DEFAULT_PAGE_SIZE = 6;
+    public static final int MAX_PAGE_SIZE = 50;
 
     private static final Logger log = LoggerFactory.getLogger(ReportService.class);
 
@@ -58,12 +65,18 @@ public class ReportService {
         return reportRepository.findById(id).orElseThrow(() -> new ReportNotFoundException(id));
     }
 
-    public List<Report> findReports(String area, ReportStatus status, Category category, String sort) {
-        return reportRepository.findAll(createSort(sort)).stream()
-                .filter(report -> area == null || report.getArea().equalsIgnoreCase(area))
-                .filter(report -> status == null || report.getStatus() == status)
-                .filter(report -> category == null || report.getCategory() == category)
-                .toList();
+    public Page<Report> findReports(String area, ReportStatus status, Category category, String sort,
+                                    int page, int size) {
+        if (page < 0) {
+            throw new IllegalArgumentException("page must not be negative");
+        }
+        if (size < 1) {
+            throw new IllegalArgumentException("size must be at least 1");
+        }
+        int effectiveSize = Math.min(size, MAX_PAGE_SIZE);
+        String normalizedArea = (area == null || area.isBlank()) ? null : area.trim().toLowerCase(Locale.ROOT);
+        Pageable pageable = PageRequest.of(page, effectiveSize, createSort(sort));
+        return reportRepository.findByFilters(normalizedArea, status, category, pageable);
     }
 
     public Report updateStatus(Long id, ReportStatus newStatus) {
@@ -113,7 +126,8 @@ public class ReportService {
     }
 
     private Sort createSort(String sort) {
-        Sort newestFirst = Sort.by(Sort.Direction.DESC, "createdAt");
+        Sort newestFirst = Sort.by(Sort.Direction.DESC, "createdAt")
+                .and(Sort.by(Sort.Direction.DESC, "id"));
         if ("votes".equals(sort)) {
             return Sort.by(Sort.Direction.DESC, "upvoteCount").and(newestFirst);
         }

@@ -20,11 +20,24 @@ function jsonOptions(method, body) {
 function getReports(filters) {
     const params = new URLSearchParams();
     for (const [name, value] of Object.entries(filters || {})) {
-        if (value) {
+        if (value !== undefined && value !== null && value !== "") {
             params.append(name, value);
         }
     }
     return request(API_URL + "?" + params);
+}
+
+async function getAllReports(filters) {
+    const reports = [];
+    let page = 0;
+    let hasNext = true;
+    while (hasNext) {
+        const data = await getReports({ ...(filters || {}), page: page, size: 50 });
+        reports.push(...data.content);
+        hasNext = Boolean(data.hasNext);
+        page += 1;
+    }
+    return reports;
 }
 
 function getReport(id) {

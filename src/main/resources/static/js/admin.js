@@ -68,7 +68,7 @@ async function changeStatus(report, select, badge) {
 async function loadReports() {
     message.textContent = "Loading reports...";
     try {
-        const reports = await getReports({});
+        const reports = await getAllReports({});
         reportList.replaceChildren(...reports.map(createReportRow));
         message.textContent = "";
     } catch (error) {

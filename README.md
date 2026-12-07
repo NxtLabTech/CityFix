@@ -73,7 +73,7 @@ Base path: `/api/reports`
 | Method | Path | What it does | Success |
 |--------|------|--------------|---------|
 | POST | `/api/reports` | Create a report | 201 |
-| GET | `/api/reports` | List reports. Optional query parameters: `area`, `status`, `category`, `sort` (`newest` or `votes`) | 200 |
+| GET | `/api/reports` | List reports (paginated). Optional query parameters: `area`, `status`, `category`, `sort` (`newest` or `votes`), `page` (default `0`), `size` (default `6`, max `50`) | 200 |
 | GET | `/api/reports/{id}` | Get one report | 200 |
 | PATCH | `/api/reports/{id}/status` | Change the status. Body: `{ "status": "IN_PROGRESS" }` | 200 |
 | POST | `/api/reports/{id}/upvotes` | Upvote a report. Body: `{ "voterEmail": "ben@example.com" }` | 201 |

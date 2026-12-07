@@ -12,14 +12,22 @@ import com.cityfix.repository.UpvoteRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -92,5 +100,50 @@ class ReportServiceTest {
 
         assertThat(report.getUpvoteCount()).isEqualTo(2);
         verify(upvoteRepository, never()).save(any(Upvote.class));
+    }
+
+    @Test
+    void findReportsCapsPageSizeAndNormalizesArea() {
+        Report report = new Report();
+        report.setId(1L);
+        report.setTitle("Pothole");
+        Page<Report> pageResult = new PageImpl<>(List.of(report));
+        when(reportRepository.findByFilters(eq("downtown"), eq(ReportStatus.REPORTED), eq(Category.POTHOLE), any(Pageable.class)))
+                .thenReturn(pageResult);
+
+        Page<Report> result = reportService.findReports("  Downtown ", ReportStatus.REPORTED, Category.POTHOLE,
+                "votes", 1, 200);
+
+        assertThat(result.getContent()).containsExactly(report);
+        ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+        verify(reportRepository).findByFilters(eq("downtown"), eq(ReportStatus.REPORTED), eq(Category.POTHOLE),
+                pageableCaptor.capture());
+
+        Pageable pageable = pageableCaptor.getValue();
+        assertThat(pageable.getPageNumber()).isEqualTo(1);
+        assertThat(pageable.getPageSize()).isEqualTo(ReportService.MAX_PAGE_SIZE);
+        assertThat(pageable.getSort().getOrderFor("upvoteCount")).extracting(Sort.Order::getDirection)
+                .isEqualTo(Sort.Direction.DESC);
+    }
+
+    @Test
+    void findReportsTreatsBlankAreaAsUnfiltered() {
+        when(reportRepository.findByFilters(isNull(), isNull(), isNull(), any(Pageable.class)))
+                .thenReturn(Page.empty());
+
+        reportService.findReports("   ", null, null, "newest", 0, 6);
+
+        verify(reportRepository).findByFilters(isNull(), isNull(), isNull(), any(Pageable.class));
+    }
+
+    @Test
+    void findReportsRejectsNegativePageOrNonPositiveSize() {
+        assertThatThrownBy(() -> reportService.findReports(null, null, null, "newest", -1, 6))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("page must not be negative");
+
+        assertThatThrownBy(() -> reportService.findReports(null, null, null, "newest", 0, 0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("size must be at least 1");
     }
 }
