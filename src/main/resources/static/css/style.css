@@ -450,6 +450,10 @@ td select {
     min-width: 140px;
 }
 
+.mobile-cell-label {
+    display: none;
+}
+
 /* Tablet and desktop */
 @media (min-width: 640px) {
     .card-grid {
@@ -467,5 +471,54 @@ td select {
 @media (min-width: 960px) {
     .card-grid {
         grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 639px) {
+    .table-wrap {
+        overflow-x: hidden;
+    }
+
+    table {
+        min-width: 0;
+    }
+
+    thead {
+        display: none;
+    }
+
+    tbody,
+    tbody tr,
+    tbody td {
+        display: block;
+        width: 100%;
+    }
+
+    tbody tr {
+        padding: var(--space-2) var(--space-3);
+        border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    tbody td {
+        padding: var(--space-2) 0;
+        border-bottom: none;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-cell-label {
+        display: block;
+        margin-bottom: var(--space-1);
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        font-weight: 600;
+    }
+
+    tbody td select {
+        width: 100%;
+        min-width: 0;
     }
 }
