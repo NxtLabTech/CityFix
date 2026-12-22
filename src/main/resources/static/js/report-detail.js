@@ -3,6 +3,31 @@ const message = document.getElementById("message");
 const reportDetails = document.getElementById("report");
 const upvoteForm = document.getElementById("upvote-form");
 const upvoteMessage = document.getElementById("upvote-message");
+const fixedLabel = document.getElementById("fixed-label");
+const fixedValue = document.getElementById("fixed");
+
+function updateFixedRow(status, fixedAt) {
+    if (status === "REJECTED") {
+        fixedLabel.hidden = true;
+        fixedValue.hidden = true;
+        fixedValue.textContent = "";
+        return;
+    }
+
+    fixedLabel.hidden = false;
+    fixedValue.hidden = false;
+
+    if (status !== "FIXED") {
+        fixedValue.textContent = "Not fixed yet";
+        return;
+    }
+
+    const hasValidDate = typeof fixedAt === "string"
+        && fixedAt.trim() !== ""
+        && !Number.isNaN(new Date(fixedAt).getTime());
+
+    fixedValue.textContent = hasValidDate ? formatDate(fixedAt) : "Date not recorded";
+}
 
 function showReport(report) {
     document.getElementById("title").textContent = report.title;
@@ -15,7 +40,7 @@ function showReport(report) {
     document.getElementById("address").textContent = report.address || "Not given";
     document.getElementById("reporter").textContent = report.reporterName;
     document.getElementById("created").textContent = formatDate(report.createdAt);
-    document.getElementById("fixed").textContent = report.fixedAt ? formatDate(report.fixedAt) : "Not fixed yet";
+    updateFixedRow(report.status, report.fixedAt);
 }
 
 async function loadReport() {
