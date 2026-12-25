@@ -198,6 +198,12 @@ h2 {
     flex-direction: column;
     gap: var(--space-2);
     padding: var(--space-3);
+    min-width: 0;
+}
+
+.card-title,
+.card-place {
+    overflow-wrap: anywhere;
 }
 
 .report-card:hover {
@@ -372,6 +378,12 @@ button:hover {
 }
 
 /* Report details */
+#title,
+
+#description {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
 .detail-layout {
     display: grid;
     grid-template-columns: 1fr;
@@ -387,9 +399,15 @@ button:hover {
 
 .detail-list {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
     gap: var(--space-2) var(--space-4);
     margin: var(--space-4) 0 0;
+}
+
+.detail-list dt,
+.detail-list dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .detail-list dt {
@@ -414,6 +432,8 @@ button:hover {
 
 /* Staff table */
 .table-wrap {
+    width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     background: var(--card-background);
     border: 1px solid var(--border);
@@ -433,6 +453,7 @@ td {
     border-bottom: 1px solid var(--border);
     text-align: left;
     vertical-align: middle;
+    overflow-wrap: anywhere;
 }
 
 th {
