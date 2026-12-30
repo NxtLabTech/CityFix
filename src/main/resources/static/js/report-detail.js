@@ -6,6 +6,7 @@ const upvoteMessage = document.getElementById("upvote-message");
 
 function showReport(report) {
     document.getElementById("title").textContent = report.title;
+    document.title = report.title + " | CityFix";
     document.getElementById("status").textContent = formatLabel(report.status);
     document.getElementById("status").className = badgeClass(report.status);
     document.getElementById("votes").textContent = formatVotes(report.upvoteCount);
