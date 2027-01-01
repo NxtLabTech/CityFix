@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>CityFix - Report a problem</title>
     <link rel="stylesheet" href="css/style.css">
 </head>
+
 <body>
     <header class="site-header">
         <div class="container header-inner">
@@ -29,7 +31,9 @@
             </div>
             <div class="form-group">
                 <label for="description">Description</label>
-                <textarea id="description" name="description"></textarea>
+                <textarea id="description" name="description" maxlength="2000"
+                    aria-describedby="description-counter"></textarea>
+                <p id="description-counter" class="character-counter">0 / 2000</p>
             </div>
             <div class="form-group">
                 <label for="category">Category</label>
@@ -72,4 +76,5 @@
     <script src="js/api.js"></script>
     <script src="js/new-report.js"></script>
 </body>
+
 </html>

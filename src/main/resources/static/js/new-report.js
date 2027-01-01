@@ -1,6 +1,16 @@
+
 const reportForm = document.getElementById("report-form");
 const message = document.getElementById("message");
 
+const description = document.getElementById("description");
+const descriptionCounter = document.getElementById("description-counter");
+
+// Update character counter while typing, pasting or deleting
+description.addEventListener("input", () => {
+    descriptionCounter.textContent = `${description.value.length} / 2000`;
+});
+
+// Handle report submission
 reportForm.addEventListener("submit", async event => {
     event.preventDefault();
     message.className = "message";
@@ -17,3 +27,4 @@ reportForm.addEventListener("submit", async event => {
         message.textContent = error.message;
     }
 });
+
