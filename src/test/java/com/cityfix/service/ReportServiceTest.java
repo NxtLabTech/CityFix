@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.Optional;
 
@@ -92,5 +93,14 @@ class ReportServiceTest {
 
         assertThat(report.getUpvoteCount()).isEqualTo(2);
         verify(upvoteRepository, never()).save(any(Upvote.class));
+    }
+
+    @Test
+    void findReportsSortsByOldestFirst() {
+        reportService.findReports(null, null, null, "oldest");
+
+        verify(reportRepository).findAll(
+                Sort.by(Sort.Direction.ASC, "createdAt")
+        );
     }
 }
