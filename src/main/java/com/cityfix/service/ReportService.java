@@ -117,6 +117,10 @@ public class ReportService {
         if ("votes".equals(sort)) {
             return Sort.by(Sort.Direction.DESC, "upvoteCount").and(newestFirst);
         }
+
+        if ("oldest".equals(sort)) {
+            return Sort.by(Sort.Direction.ASC, "createdAt");
+        }
         return newestFirst;
     }
 }
