@@ -24,7 +24,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class ReportServiceTest {
 
     @Mock
@@ -65,7 +68,7 @@ class ReportServiceTest {
     }
 
     @Test
-    void upvoteReportIncreasesUpvoteCount() {
+    void upvoteReportIncreasesUpvoteCount(CapturedOutput output) {
         Report report = new Report();
         report.setId(1L);
         report.setUpvoteCount(2);
@@ -76,11 +79,18 @@ class ReportServiceTest {
         Report result = reportService.upvoteReport(1L, "ben@example.com");
 
         assertThat(result.getUpvoteCount()).isEqualTo(3);
+        assertThat(output.getAll())
+        .contains("Report 1 upvoted, vote count 3")
+        .doesNotContain("ben@example.com");
+
+        assertThat(output.getAll().lines()
+        .filter(line -> line.contains(" upvoted, vote count "))
+        .count()).isEqualTo(1);
         verify(upvoteRepository).save(any(Upvote.class));
     }
 
     @Test
-    void upvoteReportThrowsWhenEmailAlreadyVoted() {
+    void upvoteReportThrowsWhenEmailAlreadyVoted(CapturedOutput output) {
         Report report = new Report();
         report.setId(1L);
         report.setUpvoteCount(2);
@@ -91,6 +101,7 @@ class ReportServiceTest {
                 .isInstanceOf(DuplicateUpvoteException.class);
 
         assertThat(report.getUpvoteCount()).isEqualTo(2);
+        assertThat(output.getAll()).doesNotContain(" upvoted, vote count ");
         verify(upvoteRepository, never()).save(any(Upvote.class));
     }
 }
