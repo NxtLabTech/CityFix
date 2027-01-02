@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 
 @Service
 public class ReportService {
@@ -81,22 +82,23 @@ public class ReportService {
         return savedReport;
     }
 
-    @Transactional
-    public Report upvoteReport(Long id, String voterEmail) {
-        Report report = findReportById(id);
-        if (upvoteRepository.existsByReportIdAndVoterEmail(id, voterEmail)) {
-            throw new DuplicateUpvoteException(voterEmail);
-        }
-
-        Upvote upvote = new Upvote();
-        upvote.setReport(report);
-        upvote.setVoterEmail(voterEmail);
-        upvote.setCreatedAt(LocalDateTime.now());
-        upvoteRepository.save(upvote);
-
-        report.setUpvoteCount(report.getUpvoteCount() + 1);
-        return reportRepository.save(report);
+  @Transactional
+public Report upvoteReport(Long id, String voterEmail) {
+    Report report = findReportById(id);
+    String normalizedEmail = voterEmail.trim().toLowerCase(Locale.ROOT);
+    if (upvoteRepository.existsByReportIdAndVoterEmail(id, normalizedEmail)) {
+        throw new DuplicateUpvoteException(normalizedEmail);
     }
+
+    Upvote upvote = new Upvote();
+    upvote.setReport(report);
+    upvote.setVoterEmail(normalizedEmail);
+    upvote.setCreatedAt(LocalDateTime.now());
+    upvoteRepository.save(upvote);
+
+    report.setUpvoteCount(report.getUpvoteCount() + 1);
+    return reportRepository.save(report);
+}
 
     public Map<String, Map<String, Long>> getStats() {
         Map<String, Long> byStatus = new LinkedHashMap<>();
@@ -120,3 +122,7 @@ public class ReportService {
         return newestFirst;
     }
 }
+
+
+// Inside your upvote method:
+String normalizedEmail = request.voterEmail().trim().toLowerCase(Locale.ROOT);
