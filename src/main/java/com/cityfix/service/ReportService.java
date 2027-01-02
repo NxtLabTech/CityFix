@@ -95,7 +95,9 @@ public class ReportService {
         upvoteRepository.save(upvote);
 
         report.setUpvoteCount(report.getUpvoteCount() + 1);
-        return reportRepository.save(report);
+        Report savedReport = reportRepository.save(report);
+        log.info("Report {} upvoted, vote count {}", savedReport.getId(), savedReport.getUpvoteCount());
+        return savedReport;
     }
 
     public Map<String, Map<String, Long>> getStats() {
